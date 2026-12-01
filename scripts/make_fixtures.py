@@ -31,6 +31,13 @@ np.save(p("object.npy"), np.array([{"k": 1}, None], dtype=object), allow_pickle=
 with open(p("v2.npy"), "wb") as f:
     np.lib.format.write_array(f, np.array([1, 2, 3], dtype=np.int16), version=(2, 0))
 
+# Image stacks: (N, H, W) and (N, H, W, C)
+np.save(p("stack_gray.npy"), (np.arange(8 * 64 * 192) % 251).astype(np.uint8).reshape(8, 64, 192))
+np.save(p("stack_rgb.npy"), (np.arange(5 * 32 * 32 * 3) % 256).astype(np.uint8).reshape(5, 32, 32, 3))
+np.save(p("stack_many.npy"), np.zeros((20, 16, 16), dtype=np.uint8))
+# float stack: frame 0 all 0.0, frame 1 all 4.0 -> one shared range, so frame 0 black, frame 1 white
+np.save(p("stack_float.npy"), np.stack([np.zeros((16, 16)), np.full((16, 16), 4.0)]).astype(np.float32))
+
 np.savez(p("stored.npz"), a=np.arange(5, dtype=np.int32), b=np.eye(2))
 np.savez_compressed(p("compressed.npz"), x=np.linspace(0, 1, 1000), y=np.array([[1, 2], [3, 4]], dtype=np.uint16))
 print("fixtures written to", os.path.abspath(out))

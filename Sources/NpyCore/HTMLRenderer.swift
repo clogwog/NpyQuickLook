@@ -88,16 +88,42 @@ public enum HTMLRenderer {
             }
         }
 
-        if let png = ImageRenderer.png(a, stats: st) {
-            let name = "img\(index).png"
-            images[name] = png
-            let (h, w, _) = ImageRenderer.layout(a)!
-            // Scale tiny images up (pixelated) so they are visible.
-            let factor = max(1, min(8, 384 / max(h, w)))
-            s += "<figure><img src=\"\(imageURL(name, png))\" width=\(w * factor) height=\(h * factor)></figure>"
+        if let l = ImageRenderer.layout(a) {
+            s += imageBlock(a, layout: l, index: index, stats: st, images: &images, imageURL: imageURL)
         }
 
         s += values(a)
+        return s
+    }
+
+    // MARK: - images
+
+    static func imageBlock(_ a: NpyArray, layout l: ImageRenderer.Layout, index: Int, stats: NpyStats?,
+                           images: inout [String: Data], imageURL: (String, Data) -> String) -> String {
+        // Scale small images up (pixelated) so they are visible; stack thumbnails are smaller.
+        let target = l.isStack ? 192 : 384
+        let factor = max(1, min(8, target / max(l.h, l.w)))
+        let size = "width=\(l.w * factor) height=\(l.h * factor)"
+
+        guard l.isStack else {
+            guard let png = ImageRenderer.png(a, layout: l, frame: 0, stats: stats) else { return "" }
+            let name = "img\(index).png"
+            images[name] = png
+            return "<figure><img src=\"\(imageURL(name, png))\" \(size)></figure>"
+        }
+
+        let shown = min(l.frames, ImageRenderer.maxFrames)
+        var s = "<div class=frames>"
+        for k in 0..<shown {
+            guard let png = ImageRenderer.png(a, layout: l, frame: k, stats: stats) else { return "" }
+            let name = String(format: "img%d_%02d.png", index, k)
+            images[name] = png
+            s += "<figure><img src=\"\(imageURL(name, png))\" \(size)><figcaption>[\(k)]</figcaption></figure>"
+        }
+        s += "</div>"
+        if l.frames > shown {
+            s += "<div class=note>… \((l.frames - shown).formatted(.number)) more frames not drawn</div>"
+        }
         return s
     }
 
@@ -222,6 +248,9 @@ public enum HTMLRenderer {
     .vals td,.vals th{padding:2px 8px;border:1px solid var(--line);text-align:right;white-space:nowrap}
     .scroll{overflow:auto;max-width:100%}
     figure{margin:10px 0}
+    .frames{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+    .frames figure{margin:0}
+    figcaption{font:11px ui-monospace,Menlo,monospace;color:var(--mute);text-align:center;margin-top:2px}
     img{image-rendering:pixelated;max-width:100%;height:auto;border:1px solid var(--line)}
     .scalar{font:20px ui-monospace,Menlo,monospace;margin:10px 0}
     .note{background:var(--warn);color:var(--warnfg);padding:6px 10px;border-radius:6px;margin:8px 0}

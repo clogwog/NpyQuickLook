@@ -1,3 +1,4 @@
+import ImageIO
 import XCTest
 @testable import NpyCore
 
@@ -163,6 +164,53 @@ final class NpyCoreTests: XCTestCase {
         XCTAssertEqual(page.images.count, 1)
         let png = try XCTUnwrap(page.images.values.first)
         XCTAssertEqual(Array(png.prefix(4)), [0x89, 0x50, 0x4E, 0x47])
+    }
+
+    // MARK: - image stacks
+
+    func page(_ name: String) throws -> RenderedPage {
+        HTMLRenderer.render(NpyDocument.load(data: try fixture(name), fileName: name))
+    }
+
+    /// Gray value of pixel (0, 0) of a PNG.
+    func firstPixel(_ png: Data) throws -> UInt8 {
+        let src = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
+        let img = try XCTUnwrap(CGImageSourceCreateImageAtIndex(src, 0, nil))
+        var px: UInt8 = 0
+        let ctx = try XCTUnwrap(CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        ctx.draw(img, in: CGRect(x: 0, y: 1 - img.height, width: img.width, height: img.height))
+        return px
+    }
+
+    func testGrayStackShowsOneImagePerFrame() throws {
+        let p = try page("stack_gray.npy")   // (8, 64, 192)
+        XCTAssertEqual(p.images.count, 8)
+        XCTAssertTrue(p.html.contains(">[0]<"))
+        XCTAssertTrue(p.html.contains(">[7]<"))
+    }
+
+    func testRGBStackShowsOneImagePerFrame() throws {
+        XCTAssertEqual(try page("stack_rgb.npy").images.count, 5)   // (5, 32, 32, 3)
+    }
+
+    func testLongStackIsCappedAt16Frames() throws {
+        let p = try page("stack_many.npy")   // (20, 16, 16)
+        XCTAssertEqual(p.images.count, 16)
+        XCTAssertTrue(p.html.contains("4 more frames"))
+    }
+
+    func testStackUsesOneRangeForAllFrames() throws {
+        let p = try page("stack_float.npy")  // frame 0 all 0.0, frame 1 all 4.0
+        XCTAssertEqual(p.images.count, 2)
+        let names = p.images.keys.sorted()
+        XCTAssertEqual(try firstPixel(p.images[names[0]]!), 0)
+        XCTAssertEqual(try firstPixel(p.images[names[1]]!), 255)
+    }
+
+    func testSingleImagesStillWork() throws {
+        XCTAssertEqual(try page("u8_img.npy").images.count, 1)     // (16, 24, 3) is one RGB image, not 16 frames
+        XCTAssertEqual(try page("f32_2d.npy").images.count, 0)     // (3, 4) too small
     }
 
     func testHTMLReportsUnsupported() throws {
