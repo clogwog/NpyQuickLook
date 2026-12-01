@@ -101,6 +101,7 @@ open out.html
 | `scripts/build.sh` | builds the app with `swiftc` (no Xcode project); `install` and `zip` modes |
 | `Tests/NpyCoreTests` | unit tests over fixture files written by real numpy |
 | `scripts/make_fixtures.py` | regenerates the fixtures (needs numpy) |
+| `scripts/make_demo.py` | regenerates `docs/demo.npz`, the file in the screenshot (needs numpy) |
 
 Everything is plain Swift and Apple frameworks; there are no third-party dependencies.
 
