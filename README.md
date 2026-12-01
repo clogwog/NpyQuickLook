@@ -3,6 +3,15 @@
 A native macOS Quick Look previewer for NumPy `.npy` and `.npz` files.
 Select a file in Finder, press **Space**, and see what is inside: no Python, no Jupyter, no numpy needed.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+    <img src="docs/screenshot-light.png" width="600" alt="Preview of docs/demo.npz: a summary table of four arrays, then the uint8 image array with its stats, the array drawn as a picture, and its values">
+  </picture>
+</p>
+
+<p align="center"><sub>Preview of <a href="docs/demo.npz"><code>docs/demo.npz</code></a> (made by <code>scripts/make_demo.py</code>). It follows the system light/dark setting.</sub></p>
+
 For every array in the file it shows:
 
 - **dtype, shape, size**, memory order and file format version
