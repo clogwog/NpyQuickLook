@@ -4,13 +4,11 @@ A native macOS Quick Look previewer for NumPy `.npy` and `.npz` files.
 Select a file in Finder, press **Space**, and see what is inside: no Python, no Jupyter, no numpy needed.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-    <img src="docs/screenshot-light.png" width="600" alt="Preview of docs/demo.npz: a summary table of four arrays, then the uint8 image array with its stats, the array drawn as a picture, and its values">
-  </picture>
+  <img src="docs/screenshot.png" width="640" alt="Quick Look window on an .npz file: a summary table of six arrays, then the eye_stack array (8, 64, 192) with its stats, its 8 frames drawn as thumbnails, and its values">
 </p>
 
-<p align="center"><sub>Preview of <a href="docs/demo.npz"><code>docs/demo.npz</code></a> (made by <code>scripts/make_demo.py</code>). It follows the system light/dark setting.</sub></p>
+<p align="center"><sub>Quick Look on a real <code>.npz</code> from a driver-monitoring dataset. Faces are blurred and the file name is replaced.
+Want to try it yourself? Press Space on <a href="docs/demo.npz"><code>docs/demo.npz</code></a>.</sub></p>
 
 For every array in the file it shows:
 
@@ -18,9 +16,16 @@ For every array in the file it shows:
 - **min / max / mean / std** and a NaN count
 - **the values**: a list for 1-D, a grid for 2-D, and 2-D slices for higher dimensions.
   Long axes show the first and last entries with `…` in between.
-- **a picture** when the array looks like an image: `HxW` grayscale, or `HxWx1`, `HxWx3`, `HxWx4`
-  (both sides 16–4096 px). `uint8` is drawn as-is, floats in `[0, 1]` are scaled, anything else is
-  stretched from min to max. Three channels are drawn as RGB, so OpenCV (BGR) images show red and blue swapped.
+- **pictures** when the array looks like image data (height and width 16–4096 px):
+  - a single image: `HxW` grayscale, or `HxWx1`, `HxWx3`, `HxWx4`
+  - a stack of frames: `NxHxW` or `NxHxWx1/3/4`, drawn as a row of thumbnails labelled `[0]`, `[1]`, …
+    (up to 16 frames), e.g. a `(8, 64, 192)` clip of eye crops
+
+  A 3-D array whose last axis is 1, 3 or 4 counts as one image with channels, so `(480, 640, 3)` is one
+  RGB picture. Channels-first data such as `(3, 224, 224)` shows as 3 gray frames.
+  `uint8` is drawn as-is, floats in `[0, 1]` are scaled, anything else is stretched from min to max
+  (one range for the whole array, so frames of a stack are comparable). Three channels are drawn as
+  RGB, so OpenCV (BGR) images show red and blue swapped.
 
 `.npz` files get a summary table of all arrays with links to each one.
 
@@ -110,7 +115,7 @@ open out.html
 | `scripts/build.sh` | builds the app with `swiftc` (no Xcode project); `install` and `zip` modes |
 | `Tests/NpyCoreTests` | unit tests over fixture files written by real numpy |
 | `scripts/make_fixtures.py` | regenerates the fixtures (needs numpy) |
-| `scripts/make_demo.py` | regenerates `docs/demo.npz`, the file in the screenshot (needs numpy) |
+| `scripts/make_demo.py` | regenerates `docs/demo.npz`, a sample file to try (needs numpy) |
 
 Everything is plain Swift and Apple frameworks; there are no third-party dependencies.
 
